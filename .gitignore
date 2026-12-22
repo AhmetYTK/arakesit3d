@@ -1,9 +1,13 @@
-# Sadece site dosyaları yayınlanır; geri kalan her şey (psd, instagram, logolar, taslaklar) dışarıda kalır.
+# Sadece site dosyaları yayınlanır; geri kalan her şey (psd, instagram, logolar, taslaklar, apps script) dışarıda kalır.
 /*
 !/.gitignore
 !/index.html
 !/styles.css
 !/script.js
+!/config.js
+!/panel-k7x9.html
+!/panel-k7x9.css
+!/panel-k7x9.js
 !/robots.txt
 !/_headers
 !/vercel.json

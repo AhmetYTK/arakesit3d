@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Du+OJKJSbdUgz5nrHeWWINvez6XKDDU/tyj/5c2uvwo='; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self'; manifest-src 'self'; connect-src 'none'; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Du+OJKJSbdUgz5nrHeWWINvez6XKDDU/tyj/5c2uvwo='; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self'; manifest-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>arakesit 3D — Tüm tasarım ve prototipleriniz için 3D baskı</title>
@@ -210,10 +210,16 @@
     <!-- NOT: Aşağıdaki referanslar örnek/yer tutucudur. Gerçek işler ve Instagram gönderi linkleriyle değiştir. -->
     <section class="section section--dark" id="referanslar">
       <div class="wrap">
-        <header class="section__head reveal">
-          <p class="eyebrow">Referanslar</p>
-          <h2>Bastıklarımız.<br><span class="muted">Konuşanlar onlar.</span></h2>
-          <p class="section__lead">Her işin hikâyesi Instagram'da. Yorumları oku, soru sor, bize oradan ulaş.</p>
+        <header class="section__head section__head--row reveal">
+          <div>
+            <p class="eyebrow">Referanslar</p>
+            <h2>Bastıklarımız.<br><span class="muted">Konuşanlar onlar.</span></h2>
+            <p class="section__lead">Her işin hikâyesi Instagram'da. Yorumları oku, soru sor veya deneyimini bizimle paylaş.</p>
+          </div>
+          <button class="btn btn--review" type="button" id="open-review-btn">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.4l2.9 6 6.6.9-4.8 4.6 1.2 6.6L12 17.3l-5.9 3.2 1.2-6.6-4.8-4.6 6.6-.9z"/></svg>
+            Bizi Değerlendir
+          </button>
         </header>
       </div>
 
@@ -356,7 +362,7 @@
   <footer class="footer">
     <div class="wrap footer__inner">
       <p>© <span id="year">2026</span> arakesit 3D — Herkes için 3D baskı.</p>
-      <p class="footer__brand">arakesit <span class="footer__accent">3D</span> bir <strong>Sameksan</strong> iştirakidir.</p>
+      <p class="footer__brand">arakesit <span class="footer__accent">3D</span> bir <strong id="secret-gate">Sameksan</strong> iştirakidir.</p>
     </div>
   </footer>
 
@@ -401,6 +407,271 @@
     </symbol>
   </svg>
 
+  <!-- ============ DEĞERLENDİRME MODALI ============ -->
+  <dialog id="review-dialog" class="modal" closedby="any" aria-labelledby="review-dialog-title">
+    <div class="modal__shell">
+      <header class="modal__head">
+        <div>
+          <p class="eyebrow">Değerlendirme</p>
+          <h1 id="review-dialog-title" class="modal__title">Deneyimini paylaş.</h1>
+          <p class="modal__sub">Kaydırarak puanla, düşüncelerini yaz. Ortalama 30 saniye sürer.</p>
+        </div>
+        <button type="button" class="modal__close" data-close-dialog="review-dialog" aria-label="Pencereyi kapat">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+
+      <form id="review-form" class="rv-form" novalidate>
+        <!-- Spam bot tuzağı (kullanıcı görmez) -->
+        <input type="text" name="website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+        <div class="rv-grid">
+          <div class="field">
+            <label class="field__label" for="rv-name">İsmin <span class="field__req" aria-hidden="true">*</span></label>
+            <input
+              type="text"
+              id="rv-name"
+              name="name"
+              class="field__input"
+              required
+              minlength="2"
+              maxlength="80"
+              autocomplete="name"
+              enterkeyhint="next"
+              placeholder="Örn. Ahmet Y."
+              data-error="rv-name-err"
+              autofocus
+            >
+            <p id="rv-name-err" class="field__err">Lütfen en az 2 karakterlik bir isim yaz.</p>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="rv-service">Aldığın hizmet <span class="field__req" aria-hidden="true">*</span></label>
+            <input
+              type="text"
+              id="rv-service"
+              name="service"
+              class="field__input"
+              required
+              minlength="2"
+              maxlength="100"
+              enterkeyhint="next"
+              placeholder="Örn. Prototip baskı, Ara jüri maketi..."
+              data-error="rv-service-err"
+            >
+            <p id="rv-service-err" class="field__err">Lütfen bizden aldığın hizmeti yaz veya aşağıdan seç.</p>
+            <div class="service-chips" role="group" aria-label="Hızlı hizmet seçimi">
+              <button type="button" class="chip" data-service="Prototip & Görsel Model">Prototip &amp; Model</button>
+              <button type="button" class="chip" data-service="Mimari / Jüri Maketi">Mimari Maket</button>
+              <button type="button" class="chip" data-service="Fonksiyonel Parça & Mekanizma">Fonksiyonel Parça</button>
+              <button type="button" class="chip" data-service="Organik / Parametrik Form">Organik Form</button>
+              <button type="button" class="chip" data-service="Acil Teslim Baskısı">Acil Baskı</button>
+            </div>
+          </div>
+        </div>
+
+        <fieldset class="rate-group">
+          <legend class="rate-group__legend">
+            <span>Puanlama <small>(sağa-sola kaydır)</small></span>
+            <output id="rv-avg-badge" class="avg-pill" for="rv-process rv-design rv-print">Ortalama 3.0 / 5</output>
+          </legend>
+
+          <!-- 1. İş sürecini yönetme -->
+          <div class="rate-card" data-slider-card>
+            <div class="rate-card__top">
+              <span class="rate-card__ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+              </span>
+              <div class="rate-card__meta">
+                <span class="rate-card__level" data-level-text>Orta</span>
+                <label class="rate-card__sub" for="rv-process">İş sürecini yönetme · <strong data-score-text>3 / 5</strong></label>
+              </div>
+              <button type="button" class="rate-card__reset" data-reset-slider="rv-process" aria-label="İş süreci puanını sıfırla" title="Varsayılana sıfırla">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/></svg>
+              </button>
+            </div>
+            <div class="rate-rail">
+              <div class="rate-rail__track" aria-hidden="true">
+                <div class="rate-rail__fill"></div>
+                <div class="rate-rail__dots">
+                  <i></i><i></i><i></i><i></i><i></i>
+                </div>
+              </div>
+              <input
+                type="range"
+                id="rv-process"
+                name="process"
+                class="rate-rail__input"
+                min="1"
+                max="5"
+                step="1"
+                value="3"
+                aria-valuetext="5 üzerinden 3 — Orta"
+              >
+            </div>
+          </div>
+
+          <!-- 2. Tasarımın kalitesi -->
+          <div class="rate-card" data-slider-card>
+            <div class="rate-card__top">
+              <span class="rate-card__ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7l9-5zm0 0v10m9-5l-9 5-9-5"/></svg>
+              </span>
+              <div class="rate-card__meta">
+                <span class="rate-card__level" data-level-text>Orta</span>
+                <label class="rate-card__sub" for="rv-design">Tasarımın kalitesi · <strong data-score-text>3 / 5</strong></label>
+              </div>
+              <button type="button" class="rate-card__reset" data-reset-slider="rv-design" aria-label="Tasarım kalitesi puanını sıfırla" title="Varsayılana sıfırla">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/></svg>
+              </button>
+            </div>
+            <div class="rate-rail">
+              <div class="rate-rail__track" aria-hidden="true">
+                <div class="rate-rail__fill"></div>
+                <div class="rate-rail__dots">
+                  <i></i><i></i><i></i><i></i><i></i>
+                </div>
+              </div>
+              <input
+                type="range"
+                id="rv-design"
+                name="design"
+                class="rate-rail__input"
+                min="1"
+                max="5"
+                step="1"
+                value="3"
+                aria-valuetext="5 üzerinden 3 — Orta"
+              >
+            </div>
+          </div>
+
+          <!-- 3. Baskının kalitesi -->
+          <div class="rate-card" data-slider-card>
+            <div class="rate-card__top">
+              <span class="rate-card__ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 3l9 4.5-9 4.5-9-4.5L12 3zm-9 9l9 4.5 9-4.5m-18 4.5l9 4.5 9-4.5"/></svg>
+              </span>
+              <div class="rate-card__meta">
+                <span class="rate-card__level" data-level-text>Orta</span>
+                <label class="rate-card__sub" for="rv-print">Baskının kalitesi · <strong data-score-text>3 / 5</strong></label>
+              </div>
+              <button type="button" class="rate-card__reset" data-reset-slider="rv-print" aria-label="Baskı kalitesi puanını sıfırla" title="Varsayılana sıfırla">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/></svg>
+              </button>
+            </div>
+            <div class="rate-rail">
+              <div class="rate-rail__track" aria-hidden="true">
+                <div class="rate-rail__fill"></div>
+                <div class="rate-rail__dots">
+                  <i></i><i></i><i></i><i></i><i></i>
+                </div>
+              </div>
+              <input
+                type="range"
+                id="rv-print"
+                name="print"
+                class="rate-rail__input"
+                min="1"
+                max="5"
+                step="1"
+                value="3"
+                aria-valuetext="5 üzerinden 3 — Orta"
+              >
+            </div>
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <div class="field__row">
+            <label class="field__label" for="rv-comment">Düşüncelerin <span class="field__req" aria-hidden="true">*</span></label>
+            <span id="rv-char-count" class="field__count">0 / 1000</span>
+          </div>
+          <textarea
+            id="rv-comment"
+            name="comment"
+            class="field__input field__textarea"
+            rows="4"
+            required
+            minlength="5"
+            maxlength="1000"
+            placeholder="Süreç, yüzey kalitesi, teslimat hızı veya önerilerin hakkında düşüncelerini yazabilirsin..."
+            data-error="rv-comment-err"
+          ></textarea>
+          <p id="rv-comment-err" class="field__err">Lütfen düşüncelerini en az 5 karakter olacak şekilde yaz.</p>
+        </div>
+
+        <!-- KVKK 6698 Uyumlu İki Ayrı Onay Kutusu (varsayılan boş) -->
+        <div class="kvkk-box">
+          <div class="check-row">
+            <input type="checkbox" id="rv-kvkk" name="kvkk" class="chk" required data-error="rv-kvkk-err">
+            <label for="rv-kvkk" class="check-row__label">
+              <span>
+                <button type="button" class="link-btn" id="open-kvkk-btn">KVKK Aydınlatma Metni</button>'ni okudum; kişisel verilerimin müşteri memnuniyeti ve hizmet kalitesi süreçleri kapsamında işlenmesi hakkında bilgilendirildim. <strong class="field__req" aria-hidden="true">*</strong>
+              </span>
+            </label>
+          </div>
+          <p id="rv-kvkk-err" class="field__err">Devam edebilmek için KVKK Aydınlatma Metni kutucuğunu işaretlemelisin.</p>
+
+          <div class="check-row check-row--opt">
+            <input type="checkbox" id="rv-consent" name="publishConsent" class="chk">
+            <label for="rv-consent" class="check-row__label">
+              <span>Değerlendirmemin ve adımın <strong>arakesit 3D</strong> web sitesi ile Instagram hesabında referans olarak paylaşılmasına açık rıza veriyorum. <em class="opt-tag">(İsteğe bağlı)</em></span>
+            </label>
+          </div>
+        </div>
+
+        <p id="rv-status" class="rv-status" role="status" aria-live="polite"></p>
+
+        <div class="rv-actions">
+          <button type="button" class="btn btn--ghost" data-close-dialog="review-dialog">Vazgeç</button>
+          <button type="submit" id="rv-submit" class="btn btn--primary">Değerlendirmeyi Gönder</button>
+        </div>
+      </form>
+
+      <div id="rv-success" class="rv-success" hidden>
+        <div class="rv-success__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
+        </div>
+        <h2>Teşekkürler!</h2>
+        <p id="rv-success-msg">Değerlendirmen başarıyla iletildi. Görüşlerin hizmet kalitemizi geliştirmemize yardımcı oluyor.</p>
+        <button type="button" class="btn btn--primary" data-close-dialog="review-dialog">Tamam</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ============ KVKK AYDINLATMA METNİ MODALI ============ -->
+  <dialog id="kvkk-dialog" class="modal modal--kvkk" closedby="any" aria-labelledby="kvkk-dialog-title">
+    <div class="modal__shell">
+      <header class="modal__head">
+        <div>
+          <p class="eyebrow">6698 Sayılı Kanun</p>
+          <h1 id="kvkk-dialog-title" class="modal__title">KVKK Aydınlatma Metni</h1>
+        </div>
+        <button type="button" class="modal__close" data-close-dialog="kvkk-dialog" aria-label="Aydınlatma metnini kapat">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="kvkk-content">
+        <p><strong>1. Veri Sorumlusu:</strong> 6698 sayılı Kişisel Verilerin Korunması Kanunu (“KVKK”) uyarınca kişisel verileriniz, veri sorumlusu sıfatıyla <strong>Sameksan (arakesit 3D)</strong> tarafından aşağıda açıklanan kapsamda işlenmektedir.</p>
+
+        <p><strong>2. İşlenen Kişisel Veriler:</strong> Bu değerlendirme formu aracılığıyla yalnızca paylaştığınız <em>ad/rumuz</em>, <em>alınan hizmet bilgisi</em>, <em>değerlendirme puanları</em>, <em>görüş/yorum metni</em>, <em>gönderim tarihi</em> ve <em>açık rıza tercihi</em> kayıt altına alınır.</p>
+
+        <p><strong>3. İşleme Amaçları ve Hukuki Sebepler:</strong> Kişisel verileriniz; müşteri memnuniyetinin ölçülmesi, 3D baskı ve süreç kalitesinin iyileştirilmesi ile talep/önerilerin değerlendirilmesi amaçlarıyla KVKK m. 5/2-f (veri sorumlusunun meşru menfaati) hukuki sebebine dayalı olarak işlenir. Adınızın ve yorumunuzun web sitemizde veya sosyal medya hesaplarımızda referans olarak yayımlanması ise yalnızca formdaki <em>isteğe bağlı açık rıza kutucuğunu</em> işaretlemeniz halinde (KVKK m. 5/1) gerçekleştirilir.</p>
+
+        <p><strong>4. Verilerin Aktarımı ve Saklama Süresi:</strong> Değerlendirme kayıtları yalnızca yetkili erişime açık bulut tablo altyapısında (Google Workspace) muhafaza edilir; ticari pazarlama veya üçüncü kişi satışı amacıyla paylaşılmaz. Veriler, işleme amacının gerektirdiği süre boyunca veya silme talebinize kadar saklanır.</p>
+
+        <p><strong>5. KVKK Madde 11 Kapsamındaki Haklarınız:</strong> Veri sahibi olarak; verilerinizin işlenip işlenmediğini öğrenme, bilgi talep etme, düzeltilmesini veya silinmesini isteme ve verdiğiniz açık rızayı dilediğiniz zaman geri çekme haklarına sahipsiniz. Taleplerinizi <strong>@arakesit3d</strong> Instagram hesabımız üzerinden veya yazılı olarak iletebilirsiniz; silme talepleriniz en kısa sürede yerine getirilir.</p>
+      </div>
+
+      <div class="rv-actions">
+        <button type="button" class="btn btn--primary" data-close-dialog="kvkk-dialog">Anladım, kapat</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="config.js" defer></script>
   <script src="script.js" defer></script>
 </body>
 </html>

@@ -412,5 +412,329 @@
 
   resize();
   start();
+
+  /* =========================================================
+     DEĞERLENDİRME MODALI, APPLE SLIDERLAR, KVKK & GİZLİ KAPI
+     ========================================================= */
+  const LEVEL_LABELS = {
+    1: 'Geliştirilmeli',
+    2: 'İdare eder',
+    3: 'Orta',
+    4: 'Çok iyi',
+    5: 'Mükemmel',
+  };
+  const LOCAL_REVIEWS_KEY = 'arakesit3d_local_reviews_v1';
+  const GATE_KEY = 'arakesit3d_panel_gate';
+
+  // Top-layer çıkış animasyonu desteği (Firefox & Safari için güvenli geri dönüş)
+  let displayTransSupport;
+  function canTransitionDisplay() {
+    if (displayTransSupport !== undefined) return displayTransSupport;
+    if (!window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) return false;
+    const p = document.createElement('div');
+    p.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
+    document.body.appendChild(p);
+    getComputedStyle(p).display;
+    p.style.display = 'none';
+    displayTransSupport = getComputedStyle(p).display === 'block';
+    p.remove();
+    return displayTransSupport;
+  }
+  const supportsTopLayerExit = () => Boolean(window.CSS?.supports?.('overlay', 'auto') && canTransitionDisplay());
+
+  async function closeModal(dialog) {
+    if (!dialog || !dialog.open) return;
+    if (!supportsTopLayerExit() && !reduceMotion) {
+      dialog.setAttribute('data-closing', '');
+      const anims = dialog.getAnimations({ subtree: true });
+      if (anims.length) {
+        await Promise.race([
+          Promise.allSettled(anims.map((a) => a.finished)),
+          new Promise((r) => setTimeout(r, 400)),
+        ]);
+      }
+      if (!dialog.hasAttribute('data-closing')) return;
+      dialog.removeAttribute('data-closing');
+    }
+    dialog.close();
+  }
+
+  // Tüm <dialog> pencereleri için light-dismiss fallback (Safari) + animasyonlu cancel
+  const dialogs = document.querySelectorAll('dialog.modal');
+  dialogs.forEach((dlg) => {
+    dlg.addEventListener('cancel', (e) => {
+      if (!supportsTopLayerExit() && !reduceMotion) {
+        e.preventDefault();
+        closeModal(dlg);
+      }
+    });
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      let pressedOutside = false;
+      const outside = (ev) => {
+        const r = dlg.getBoundingClientRect();
+        return ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom;
+      };
+      dlg.addEventListener('pointerdown', (ev) => { pressedOutside = outside(ev); });
+      dlg.addEventListener('pointerup', (ev) => { if (pressedOutside && outside(ev)) closeModal(dlg); });
+    }
+  });
+
+  document.querySelectorAll('[data-close-dialog]').forEach((btn) => {
+    btn.addEventListener('click', () => closeModal(document.getElementById(btn.dataset.closeDialog)));
+  });
+
+  // Modalları açma
+  const reviewDialog = $('#review-dialog');
+  const kvkkDialog = $('#kvkk-dialog');
+  const openReviewBtn = $('#open-review-btn');
+  const openKvkkBtn = $('#open-kvkk-btn');
+  const reviewForm = $('#review-form');
+  const reviewSuccess = $('#rv-success');
+  const reviewSuccessMsg = $('#rv-success-msg');
+  const reviewStatus = $('#rv-status');
+  const submitBtn = $('#rv-submit');
+
+  let formOpenedAt = 0;
+
+  if (openReviewBtn && reviewDialog) {
+    openReviewBtn.addEventListener('click', () => {
+      if (reviewForm && reviewSuccess) {
+        reviewForm.hidden = false;
+        reviewSuccess.hidden = true;
+        reviewStatus.textContent = '';
+      }
+      formOpenedAt = Date.now();
+      reviewDialog.showModal();
+    });
+  }
+  if (openKvkkBtn && kvkkDialog) {
+    openKvkkBtn.addEventListener('click', () => kvkkDialog.showModal());
+  }
+
+  // Hızlı hizmet seçme hapları
+  const serviceInput = $('#rv-service');
+  const chips = document.querySelectorAll('.service-chips .chip');
+  if (serviceInput && chips.length) {
+    const syncChips = () => {
+      const val = serviceInput.value.trim().toLowerCase();
+      chips.forEach((c) => c.classList.toggle('is-selected', c.dataset.service.toLowerCase() === val));
+    };
+    chips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        serviceInput.value = chip.dataset.service;
+        serviceInput.dispatchEvent(new Event('input', { bubbles: true }));
+        syncChips();
+      });
+    });
+    serviceInput.addEventListener('input', syncChips);
+  }
+
+  // Apple tarzı 5 adımlı kaydırıcılar
+  const sliderCards = document.querySelectorAll('[data-slider-card]');
+  const avgBadge = $('#rv-avg-badge');
+  const scoreInputs = ['#rv-process', '#rv-design', '#rv-print'].map((id) => $(id)).filter(Boolean);
+
+  function updateAverage() {
+    if (!avgBadge || !scoreInputs.length) return;
+    const sum = scoreInputs.reduce((acc, el) => acc + Number(el.value), 0);
+    const avg = sum / scoreInputs.length;
+    avgBadge.textContent = `Ortalama ${avg.toFixed(1)} / 5`;
+    avgBadge.dataset.perfect = avg >= 4.99 ? 'true' : 'false';
+  }
+
+  function syncSliderCard(card, input) {
+    const val = Number(input.value);
+    const min = Number(input.min || 1);
+    const max = Number(input.max || 5);
+    const ratio = (val - min) / (max - min);
+    const label = LEVEL_LABELS[val] || 'Orta';
+    card.style.setProperty('--p', ratio.toFixed(4));
+    card.dataset.score = String(val);
+    card.dataset.max = val === max ? 'true' : 'false';
+    const levelEl = card.querySelector('[data-level-text]');
+    const scoreEl = card.querySelector('[data-score-text]');
+    if (levelEl) levelEl.textContent = label;
+    if (scoreEl) scoreEl.textContent = `${val} / ${max}`;
+    input.setAttribute('aria-valuetext', `${max} üzerinden ${val} — ${label}`);
+    updateAverage();
+  }
+
+  sliderCards.forEach((card) => {
+    const input = card.querySelector('input[type="range"]');
+    if (!input) return;
+    syncSliderCard(card, input);
+    input.addEventListener('input', () => syncSliderCard(card, input));
+  });
+
+  document.querySelectorAll('[data-reset-slider]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const input = document.getElementById(btn.dataset.resetSlider);
+      if (!input) return;
+      input.value = '3';
+      const card = input.closest('[data-slider-card]');
+      if (card) syncSliderCard(card, input);
+    });
+  });
+
+  // Karakter sayacı
+  const commentEl = $('#rv-comment');
+  const charCountEl = $('#rv-char-count');
+  if (commentEl && charCountEl) {
+    const updateCount = () => { charCountEl.textContent = `${commentEl.value.length} / 1000`; };
+    commentEl.addEventListener('input', updateCount);
+    updateCount();
+  }
+
+  // Erişilebilir doğrulama (aria-invalid & aria-describedby senkronizasyonu)
+  if (reviewForm) {
+    const linkErr = (el, shown) => {
+      const errId = el.dataset.error;
+      if (!errId) return;
+      const ids = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter((id) => id && id !== errId);
+      if (shown) ids.push(errId);
+      if (ids.length) el.setAttribute('aria-describedby', ids.join(' '));
+      else el.removeAttribute('aria-describedby');
+    };
+    const syncFieldAria = (el, forceCheck = false) => {
+      if (!el.matches?.('input, textarea')) return;
+      const bad = forceCheck ? !el.validity.valid : el.matches(':user-invalid');
+      el.classList.toggle('is-invalid', bad);
+      el.setAttribute('aria-invalid', bad ? 'true' : 'false');
+      linkErr(el, bad);
+    };
+    reviewForm.querySelectorAll('input, textarea').forEach((el) => {
+      if (el.type !== 'range' && !el.classList.contains('hp-field')) el.setAttribute('aria-invalid', 'false');
+    });
+    reviewForm.addEventListener('blur', (e) => syncFieldAria(e.target), true);
+    reviewForm.addEventListener('input', (e) => {
+      if (e.target.classList.contains('is-invalid')) syncFieldAria(e.target, true);
+    });
+    reviewForm.addEventListener('change', (e) => syncFieldAria(e.target), true);
+
+    reviewForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      reviewStatus.textContent = '';
+
+      // Alanları kontrol et ve ilk hatalıya odaklan
+      const requiredFields = [...reviewForm.querySelectorAll('[required]')];
+      let firstInvalid = null;
+      for (const f of requiredFields) {
+        const ok = f.validity.valid;
+        syncFieldAria(f, true);
+        if (!ok && !firstInvalid) firstInvalid = f;
+      }
+      if (firstInvalid) {
+        firstInvalid.focus();
+        reviewStatus.textContent = 'Lütfen zorunlu alanları eksiksiz doldur.';
+        return;
+      }
+
+      // Honeypot & çok hızlı bot koruması
+      const hp = reviewForm.elements.website?.value?.trim();
+      if (hp || Date.now() - formOpenedAt < 1200) {
+        reviewForm.hidden = true;
+        reviewSuccess.hidden = false;
+        return;
+      }
+
+      const payload = {
+        action: 'submit',
+        website: '',
+        name: reviewForm.elements.name.value.trim(),
+        service: reviewForm.elements.service.value.trim(),
+        process: Number(reviewForm.elements.process.value),
+        design: Number(reviewForm.elements.design.value),
+        print: Number(reviewForm.elements.print.value),
+        comment: reviewForm.elements.comment.value.trim(),
+        kvkk: Boolean(reviewForm.elements.kvkk.checked),
+        publishConsent: Boolean(reviewForm.elements.publishConsent.checked),
+      };
+
+      submitBtn.disabled = true;
+      const origLabel = submitBtn.textContent;
+      submitBtn.textContent = 'Gönderiliyor...';
+
+      const apiUrl = (window.ARAKESIT_CONFIG?.apiUrl || '').trim();
+      try {
+        if (apiUrl) {
+          const res = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload),
+            redirect: 'follow',
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) throw new Error(data.error || 'Gönderim başarısız oldu.');
+          reviewSuccessMsg.textContent = 'Değerlendirmen başarıyla iletildi. Görüşlerin hizmet kalitemizi geliştirmemize yardımcı oluyor.';
+        } else {
+          // Yerel test modu (Google Apps Script URL'i henüz girilmediyse)
+          const existing = JSON.parse(localStorage.getItem(LOCAL_REVIEWS_KEY) || '[]');
+          const avg = Number(((payload.process + payload.design + payload.print) / 3).toFixed(2));
+          existing.unshift({
+            id: 'RV-' + Math.random().toString(36).slice(2, 10).toUpperCase(),
+            date: new Date().toISOString(),
+            name: payload.name,
+            service: payload.service,
+            process: payload.process,
+            design: payload.design,
+            print: payload.print,
+            avg,
+            comment: payload.comment,
+            kvkk: payload.kvkk,
+            publishConsent: payload.publishConsent,
+            read: false,
+          });
+          localStorage.setItem(LOCAL_REVIEWS_KEY, JSON.stringify(existing));
+          reviewSuccessMsg.textContent = 'Değerlendirmen kaydedildi! (Şu an yerel test modunda — yönetici panelinden hemen görüntüleyebilirsin.)';
+        }
+
+        reviewForm.reset();
+        sliderCards.forEach((card) => {
+          const inp = card.querySelector('input[type="range"]');
+          if (inp) syncSliderCard(card, inp);
+        });
+        chips.forEach((c) => c.classList.remove('is-selected'));
+        if (charCountEl) charCountEl.textContent = '0 / 1000';
+        reviewForm.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
+
+        reviewForm.hidden = true;
+        reviewSuccess.hidden = false;
+      } catch (err) {
+        reviewStatus.textContent = err?.message || 'Bağlantı hatası oluştu. Lütfen tekrar dene.';
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = origLabel;
+      }
+    });
+  }
+
+  /* ---------- Yönetici Paneli Gizli Giriş Kapısı ----------
+     Doğrudan linkle girilmesini zorlaştırmak için:
+     1) Footer'daki "Sameksan" yazısına 5 kez hızlıca tıkla/dokun
+     2) Veya bilgisayarda Ctrl + Shift + L kısayoluna bas */
+  function openSecretPanel() {
+    sessionStorage.setItem(GATE_KEY, String(Date.now()));
+    window.location.href = 'panel-k7x9.html';
+  }
+  const secretGate = $('#secret-gate');
+  if (secretGate) {
+    let taps = 0, tapTimer = 0;
+    secretGate.addEventListener('click', () => {
+      taps += 1;
+      clearTimeout(tapTimer);
+      if (taps >= 5) {
+        taps = 0;
+        openSecretPanel();
+        return;
+      }
+      tapTimer = setTimeout(() => { taps = 0; }, 1600);
+    });
+  }
+  addEventListener('keydown', (e) => {
+    if (e.ctrlKey && e.shiftKey && !e.altKey && (e.key === 'L' || e.key === 'l')) {
+      e.preventDefault();
+      openSecretPanel();
+    }
+  });
 })();
 
