@@ -65,18 +65,19 @@
       const r = activeCard.getBoundingClientRect();
       const nx = (px - r.left) / r.width, ny = (py - r.top) / r.height; // 0..1
       const dx = nx - 0.5, dy = ny - 0.5;
-      const k = activeCard.classList.contains('card--xl') ? 0.65 : 1;
+      const isBtn = activeCard.classList.contains('btn--review');
+      const k = activeCard.classList.contains('card--xl') ? 0.65 : isBtn ? 1.35 : 1;
       activeCard.style.setProperty('--ry', (dx * 12 * k).toFixed(2) + 'deg');
       activeCard.style.setProperty('--rx', (-dy * 10 * k).toFixed(2) + 'deg');
-      activeCard.style.setProperty('--tx', (dx * 14).toFixed(1) + 'px');
-      activeCard.style.setProperty('--ty', (dy * 10).toFixed(1) + 'px');
+      activeCard.style.setProperty('--tx', (dx * (isBtn ? 6 : 14)).toFixed(1) + 'px');
+      activeCard.style.setProperty('--ty', (dy * (isBtn ? 4 : 10)).toFixed(1) + 'px');
       activeCard.style.setProperty('--mx', (nx * 100).toFixed(1) + '%');
       activeCard.style.setProperty('--my', (ny * 100).toFixed(1) + '%');
     };
-    document.querySelectorAll('.bento, #refs-track').forEach((zone) => {
+    document.querySelectorAll('.bento, #refs-track, .btn--review').forEach((zone) => {
       zone.addEventListener('pointermove', (e) => {
         if (e.pointerType !== 'mouse' || carouselDragging) return;
-        const card = e.target.closest('.card, .ref');
+        const card = e.target.closest('.card, .ref, .btn--review');
         if (card !== activeCard) { clearTilt(); activeCard = card; if (card) card.classList.add('is-tilting'); }
         px = e.clientX; py = e.clientY;
         if (!tiltQueued) { tiltQueued = true; requestAnimationFrame(applyTilt); }
@@ -529,50 +530,104 @@
     serviceInput.addEventListener('input', syncChips);
   }
 
-  // Apple tarzı 5 adımlı kaydırıcılar
+  // Apple tarzı 5 adımlı yumuşak kaydırıcılar (akıcı sürükleme + mıknatıslı oturma)
   const sliderCards = document.querySelectorAll('[data-slider-card]');
   const avgBadge = $('#rv-avg-badge');
   const scoreInputs = ['#rv-process', '#rv-design', '#rv-print'].map((id) => $(id)).filter(Boolean);
+  const snapAnims = new WeakMap();
 
   function updateAverage() {
     if (!avgBadge || !scoreInputs.length) return;
-    const sum = scoreInputs.reduce((acc, el) => acc + Number(el.value), 0);
+    const sum = scoreInputs.reduce((acc, el) => acc + Math.round(Number(el.value)), 0);
     const avg = sum / scoreInputs.length;
     avgBadge.textContent = `Ortalama ${avg.toFixed(1)} / 5`;
     avgBadge.dataset.perfect = avg >= 4.99 ? 'true' : 'false';
   }
 
   function syncSliderCard(card, input) {
-    const val = Number(input.value);
+    const raw = Number(input.value);
     const min = Number(input.min || 1);
     const max = Number(input.max || 5);
-    const ratio = (val - min) / (max - min);
-    const label = LEVEL_LABELS[val] || 'Orta';
+    const rounded = Math.max(min, Math.min(max, Math.round(raw)));
+    const ratio = (raw - min) / (max - min);
+    const goldBlend = Math.max(0, Math.min(1, (raw - 4.15) / 0.85));
+    const label = LEVEL_LABELS[rounded] || 'Orta';
+    const prevScore = card.dataset.score;
+
     card.style.setProperty('--p', ratio.toFixed(4));
-    card.dataset.score = String(val);
-    card.dataset.max = val === max ? 'true' : 'false';
+    card.style.setProperty('--gold', goldBlend.toFixed(3));
+    card.dataset.score = String(rounded);
+    card.dataset.max = rounded === max ? 'true' : 'false';
+
     const levelEl = card.querySelector('[data-level-text]');
     const scoreEl = card.querySelector('[data-score-text]');
-    if (levelEl) levelEl.textContent = label;
-    if (scoreEl) scoreEl.textContent = `${val} / ${max}`;
-    input.setAttribute('aria-valuetext', `${max} üzerinden ${val} — ${label}`);
+    if (levelEl && prevScore && prevScore !== String(rounded)) {
+      levelEl.textContent = label;
+      if (!reduceMotion) {
+        levelEl.classList.remove('is-switching');
+        void levelEl.offsetWidth;
+        levelEl.classList.add('is-switching');
+      }
+    } else if (levelEl) {
+      levelEl.textContent = label;
+    }
+    if (scoreEl) scoreEl.textContent = `${rounded} / ${max}`;
+    input.setAttribute('aria-valuetext', `${max} üzerinden ${rounded} — ${label}`);
     updateAverage();
+  }
+
+  function animateSliderTo(card, input, target, duration = 200) {
+    const prev = snapAnims.get(input);
+    if (prev) cancelAnimationFrame(prev);
+    const startVal = Number(input.value);
+    if (reduceMotion || Math.abs(target - startVal) < 0.005) {
+      input.value = String(target);
+      syncSliderCard(card, input);
+      return;
+    }
+    const t0 = performance.now();
+    const tick = (now) => {
+      const k = Math.min(1, (now - t0) / duration);
+      const eased = 1 - Math.pow(1 - k, 3); // cubic-out yumuşak oturma
+      input.value = (startVal + (target - startVal) * eased).toFixed(3);
+      syncSliderCard(card, input);
+      if (k < 1) snapAnims.set(input, requestAnimationFrame(tick));
+      else { input.value = String(target); syncSliderCard(card, input); snapAnims.delete(input); }
+    };
+    snapAnims.set(input, requestAnimationFrame(tick));
   }
 
   sliderCards.forEach((card) => {
     const input = card.querySelector('input[type="range"]');
     if (!input) return;
     syncSliderCard(card, input);
+
+    input.addEventListener('pointerdown', () => {
+      const prev = snapAnims.get(input);
+      if (prev) { cancelAnimationFrame(prev); snapAnims.delete(input); }
+    });
     input.addEventListener('input', () => syncSliderCard(card, input));
+    input.addEventListener('change', () => {
+      const target = Math.max(1, Math.min(5, Math.round(Number(input.value))));
+      animateSliderTo(card, input, target, 190);
+    });
+    input.addEventListener('keydown', (e) => {
+      let delta = 0;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') delta = 1;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') delta = -1;
+      if (!delta) return;
+      e.preventDefault();
+      const target = Math.max(1, Math.min(5, Math.round(Number(input.value)) + delta));
+      animateSliderTo(card, input, target, 210);
+    });
   });
 
   document.querySelectorAll('[data-reset-slider]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const input = document.getElementById(btn.dataset.resetSlider);
       if (!input) return;
-      input.value = '3';
       const card = input.closest('[data-slider-card]');
-      if (card) syncSliderCard(card, input);
+      if (card) animateSliderTo(card, input, 3, 240);
     });
   });
 
@@ -642,9 +697,9 @@
         website: '',
         name: reviewForm.elements.name.value.trim(),
         service: reviewForm.elements.service.value.trim(),
-        process: Number(reviewForm.elements.process.value),
-        design: Number(reviewForm.elements.design.value),
-        print: Number(reviewForm.elements.print.value),
+        process: Math.round(Number(reviewForm.elements.process.value)),
+        design: Math.round(Number(reviewForm.elements.design.value)),
+        print: Math.round(Number(reviewForm.elements.print.value)),
         comment: reviewForm.elements.comment.value.trim(),
         kvkk: Boolean(reviewForm.elements.kvkk.checked),
         publishConsent: Boolean(reviewForm.elements.publishConsent.checked),

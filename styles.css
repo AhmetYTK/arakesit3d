@@ -56,6 +56,7 @@ p, blockquote, .step p, .card p, .faq details p {
   text-wrap: pretty;
 }
 a { color: inherit; text-decoration: none; }
+button, input, textarea, select { font-family: inherit; letter-spacing: inherit; }
 ul, ol { margin: 0; padding: 0; list-style: none; }
 
 .wrap { width: min(var(--wrap), 100% - 44px); margin-inline: auto; }
@@ -81,8 +82,9 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 /* ---------- Buttons ---------- */
 .btn {
   position: relative;
-  display: inline-flex; align-items: center; gap: 8px;
-  font-size: 17px; font-weight: 500; line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: 0; cursor: pointer;
+  font-family: inherit; font-size: 17px; font-weight: 500; line-height: 1;
   padding: 14px 24px; border-radius: 980px;
   scale: 1; translate: 0 0;
   transition: background-color .35s var(--ease), scale .35s var(--ease), translate .35s var(--ease), box-shadow .35s var(--ease), color .3s;
@@ -350,22 +352,26 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .refs__btn:not(:disabled):hover { background: rgba(255, 255, 255, .22); scale: 1.06; }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .ref, .card {
+  .ref, .card, .btn--review {
     position: relative;
     transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(var(--s, 1));
-    transition: transform .7s var(--ease), box-shadow .7s var(--ease);
+    transition: transform .7s var(--ease), box-shadow .7s var(--ease), background-color .35s var(--ease), border-color .35s var(--ease);
   }
-  .ref__art svg, .card__art, .card__icon {
+  .ref__art svg, .card__art, .card__icon, .btn--review .ico {
     translate: var(--tx, 0px) var(--ty, 0px);
     scale: 1;
-    transition: translate .7s var(--ease), scale .7s var(--ease);
+    transition: translate .7s var(--ease), scale .7s var(--ease), rotate .45s var(--ease);
   }
-  .ref.is-tilting, .card.is-tilting {
+  .ref.is-tilting, .card.is-tilting, .btn--review.is-tilting {
     --s: 1.022;
-    transition: transform .15s ease-out, box-shadow .4s var(--ease);
+    transition: transform .15s ease-out, box-shadow .4s var(--ease), background-color .35s var(--ease), border-color .35s var(--ease);
     z-index: 1;
   }
   .card--xl.is-tilting { --s: 1.014; }
+  .btn--review.is-tilting {
+    --s: 1.055;
+    box-shadow: 0 18px 42px -12px rgba(255, 159, 10, .42), 0 0 0 1px rgba(255, 196, 46, .35) inset;
+  }
   .ref.is-tilting { box-shadow: 0 30px 60px -28px rgba(0, 0, 0, .9); }
   .card.is-tilting { box-shadow: 0 26px 56px -22px rgba(0, 0, 0, .22); }
   .card--dark.is-tilting { box-shadow: 0 30px 64px -24px rgba(0, 0, 0, .55); }
@@ -375,14 +381,20 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
     scale: 1.05;
     transition: translate .15s ease-out, scale .4s var(--ease);
   }
-  .ref::after, .card::after {
+  .btn--review.is-tilting .ico {
+    scale: 1.18;
+    rotate: -12deg;
+    transition: translate .15s ease-out, scale .35s var(--ease), rotate .35s var(--ease);
+  }
+  .ref::after, .card::after, .btn--review::after {
     content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
     background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), var(--glare, rgba(255, 255, 255, .16)), transparent 58%);
     opacity: 0; transition: opacity .5s var(--ease);
   }
   .card { --glare: rgba(255, 159, 10, .1); }
   .card--dark, .card--accent { --glare: rgba(255, 255, 255, .16); }
-  .ref.is-tilting::after, .card.is-tilting::after { opacity: 1; }
+  .btn--review { --glare: rgba(255, 214, 10, .28); }
+  .ref.is-tilting::after, .card.is-tilting::after, .btn--review.is-tilting::after { opacity: 1; }
 }
 
 /* ---------- FAQ ---------- */
@@ -482,6 +494,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   -webkit-backdrop-filter: blur(12px);
   padding: 13px 22px;
   font-size: 16px;
+  overflow: hidden;
+  isolation: isolate;
 }
 .btn--review svg { color: var(--orange); }
 @media (hover: hover) {
@@ -661,11 +675,14 @@ dialog.modal[open]:where(:not([data-closing]))::backdrop {
   background: rgba(255, 255, 255, .06);
   color: #d2d2d7;
   border-radius: 980px;
-  padding: 7px 13px;
-  font: 500 13px/1.2 inherit;
+  padding: 8px 14px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.2;
   cursor: pointer;
   scale: 1;
-  transition: background-color .2s var(--ease), border-color .2s var(--ease), color .2s var(--ease), scale .2s var(--ease);
+  transition: background-color .22s var(--ease), border-color .22s var(--ease), color .22s var(--ease), scale .22s var(--ease);
 }
 @media (hover: hover) { .chip:hover { background: rgba(255, 255, 255, .13); color: #fff; } }
 .chip:active { scale: .96; }
@@ -718,37 +735,43 @@ dialog.modal[open]:where(:not([data-closing]))::backdrop {
 
 .rate-card {
   --p: 0.5;
+  --gold: 0;
   --accent: #0a84ff;
-  --accent-text: #70b7ff;
-  --fill-bg: linear-gradient(90deg, #0071e3, #0a84ff);
+  --accent-text: #64b5ff;
+  --fill-solid: #0a84ff;
   background: #1c1c1e;
   border: 1px solid rgba(255, 255, 255, .08);
   border-radius: 22px;
   padding: 14px 16px 16px;
   display: grid;
   gap: 14px;
-  transition: border-color .35s var(--ease), box-shadow .35s var(--ease), background-color .35s var(--ease);
+  transition: border-color .4s var(--ease), box-shadow .4s var(--ease), background-color .4s var(--ease);
 }
 .rate-card[data-score="1"] {
-  --accent: #ff453a;
-  --accent-text: #ff7b72;
-  --fill-bg: linear-gradient(90deg, #d70015, #ff453a);
+  --accent: #5e7699;
+  --accent-text: #9db4d4;
+  --fill-solid: #4d678c;
 }
 .rate-card[data-score="2"] {
-  --accent: #5e5ce6;
-  --accent-text: #9f9dff;
-  --fill-bg: linear-gradient(90deg, #4b49c9, #6e6cf0);
+  --accent: #3278d6;
+  --accent-text: #7cb6ff;
+  --fill-solid: #266dd3;
+}
+.rate-card[data-score="3"] {
+  --accent: #0a84ff;
+  --accent-text: #64b5ff;
+  --fill-solid: #0a84ff;
 }
 .rate-card[data-score="4"] {
-  --accent: #0a84ff;
-  --accent-text: #64d2ff;
-  --fill-bg: linear-gradient(90deg, #0a84ff, #32ade6);
+  --accent: #2997ff;
+  --accent-text: #70d7ff;
+  --fill-solid: #1e96ff;
 }
 .rate-card[data-max="true"] {
   --accent: #ff9f0a;
   --accent-text: #ffd60a;
-  --fill-bg: linear-gradient(90deg, #ff9f0a, #ffb340 55%, #ffd60a);
-  background: linear-gradient(180deg, #221f19, #1c1c1e);
+  --fill-solid: #ff9f0a;
+  background-color: #211e18;
   border-color: rgba(255, 196, 46, .38);
   box-shadow: 0 12px 34px -18px rgba(255, 159, 10, .55);
 }
@@ -759,35 +782,27 @@ dialog.modal[open]:where(:not([data-closing]))::backdrop {
   align-items: center;
   gap: 8px;
 }
-.rate-card__ico {
-  inline-size: 28px; block-size: 28px;
-  display: grid; place-items: center;
-  color: #86868b;
-  transition: color .35s var(--ease), transform .35s var(--ease);
+.rate-card__meta {
+  grid-column: 2;
+  text-align: center;
+  display: grid;
+  gap: 2px;
 }
-.rate-card__ico svg { inline-size: 18px; block-size: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-.rate-card[data-max="true"] .rate-card__ico { color: #ffd60a; }
-@media (prefers-reduced-motion: no-preference) {
-  .rate-card[data-max="true"] .rate-card__ico { transform: scale(1.12); }
-}
-
-.rate-card__meta { text-align: center; display: grid; gap: 2px; }
 .rate-card__level {
   font-size: 17px;
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--accent-text);
-  transition: color .3s var(--ease);
+  transition: color .35s var(--ease);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .rate-card[data-max="true"] .rate-card__level {
-    animation: rate-pop .42s var(--ease);
+  .rate-card__level.is-switching {
+    animation: rate-step-in .26s cubic-bezier(.22, 1, .36, 1);
   }
 }
-@keyframes rate-pop {
-  0%   { transform: scale(1); }
-  45%  { transform: scale(1.1); }
-  100% { transform: scale(1); }
+@keyframes rate-step-in {
+  0%   { opacity: .35; transform: translateY(3px) scale(.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 .rate-card__sub {
   font-size: 13px;
@@ -797,6 +812,7 @@ dialog.modal[open]:where(:not([data-closing]))::backdrop {
 .rate-card__sub strong { color: #e5e5ea; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 .rate-card__reset {
+  grid-column: 3;
   inline-size: 30px; block-size: 30px;
   border-radius: 50%; border: 0;
   background: transparent;
@@ -826,7 +842,7 @@ dialog.modal[open]:where(:not([data-closing]))::backdrop {
   overflow: hidden;
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, .45);
   pointer-events: none;
-  transition: box-shadow .35s var(--ease);
+  transition: box-shadow .4s var(--ease);
 }
 .rate-card[data-max="true"] .rate-rail__track {
   box-shadow: 0 0 22px -4px rgba(255, 179, 10, .65);
@@ -837,8 +853,18 @@ dialog.modal[open]:where(:not([data-closing]))::backdrop {
   inset-inline-start: 0;
   inline-size: calc(36px + (100% - 36px) * var(--p, 0.5));
   border-radius: 999px;
-  background: var(--fill-bg);
-  transition: inline-size .07s ease-out, filter .3s var(--ease);
+  background-color: var(--fill-solid);
+  overflow: hidden;
+  transition: background-color .35s var(--ease);
+}
+.rate-rail__fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ff9f0a, #ffb340 55%, #ffd60a);
+  opacity: var(--gold, 0);
+  transition: opacity .22s ease-out;
 }
 .rate-rail__dots {
   position: relative;
