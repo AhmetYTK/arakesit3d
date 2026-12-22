@@ -199,7 +199,7 @@ button, input, select { font: inherit; }
 }
 
 /* ---------- Dashboard Ana İçerik ---------- */
-.dash__main { padding-block: 28px 64px; display: grid; gap: 22px; }
+.dash__main { padding-block: 28px calc(64px + env(safe-area-inset-bottom)); display: grid; gap: 22px; }
 
 .kpis {
   display: grid;
@@ -417,6 +417,16 @@ dialog.modal::backdrop {
   .kpis { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 560px) {
-  .kpis { grid-template-columns: 1fr; }
+  .topbar__inner { min-block-size: 0; padding-block: 8px; gap: 8px; }
+  .topbar__sep, .topbar__title { display: none; }
+  .topbar__actions { inline-size: 100%; justify-content: space-between; }
+  .topbar__actions .btn--sm { flex: 1 1 auto; padding-inline: 10px; }
+  .dash__main { padding-block: 18px calc(48px + env(safe-area-inset-bottom)); gap: 16px; }
+  .kpis { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .kpi { padding: 14px 16px; }
+  .kpi__val { font-size: 26px; }
+  .kpi--bars, .kpi:last-child { grid-column: 1 / -1; }
+  .kpi:last-child { grid-template-columns: 1fr auto; align-items: center; }
+  .kpi:last-child .kpi__val { grid-column: 2; grid-row: 1 / 3; }
   .toolbar__sort { inline-size: 100%; }
 }

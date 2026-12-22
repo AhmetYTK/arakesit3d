@@ -450,7 +450,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .fab {
   position: fixed; z-index: 60; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom));
   translate: -50% 140%; opacity: 0;
-  display: none; align-items: center; gap: 8px;
+  display: none; align-items: center; gap: 8px; white-space: nowrap;
   padding: 14px 22px; border-radius: 980px; font-weight: 600; font-size: 16px; color: #fff;
   background: linear-gradient(90deg, #833ab4, #fd1d1d, #fcb045);
   box-shadow: 0 10px 30px -8px rgba(253, 29, 29, .55);
@@ -706,7 +706,8 @@ dialog.modal[open]:where(:not([data-closing]))::backdrop {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   margin-bottom: 10px;
   font-size: 14px;
   font-weight: 600;
@@ -939,6 +940,7 @@ dialog.modal[open]:where(:not([data-closing]))::backdrop {
   border-radius: 999px;
   background: transparent;
   cursor: pointer;
+  touch-action: pan-y;
 }
 .rate-rail__input:focus-visible {
   outline: 2px solid var(--accent-text);
@@ -1117,7 +1119,21 @@ dialog.modal[open]:where(:not([data-closing]))::backdrop {
 .kvkk-content strong { color: #f5f5f7; }
 .kvkk-content em { color: #ffd60a; font-style: normal; }
 
+@media (pointer: coarse) {
+  .rate-rail { block-size: 48px; }
+  .rate-rail__input { block-size: 48px; }
+  .rate-card__reset { inline-size: 40px; block-size: 40px; }
+  .modal__close { inline-size: 42px; block-size: 42px; }
+  .chip { padding: 10px 15px; }
+}
+
 @media (max-width: 560px) {
+  dialog.modal {
+    width: calc(100vw - 16px);
+    max-height: calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    border-radius: 24px;
+  }
+  .modal__shell { padding: 20px 18px calc(22px + env(safe-area-inset-bottom)); gap: 18px; }
   .rv-actions { flex-direction: column-reverse; }
   .rv-actions .btn { inline-size: 100%; }
 }
