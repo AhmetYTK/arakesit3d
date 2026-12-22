@@ -727,10 +727,10 @@ dialog.modal[open]:where(:not([data-closing]))::backdrop {
   transition: background-color .35s var(--ease), color .35s var(--ease), border-color .35s var(--ease), box-shadow .35s var(--ease);
 }
 .avg-pill[data-perfect="true"] {
-  background: rgba(255, 159, 10, .18);
-  color: #ffd60a;
-  border-color: rgba(255, 214, 10, .48);
-  box-shadow: 0 0 18px -4px rgba(255, 179, 10, .55);
+  background: linear-gradient(90deg, rgba(168, 85, 247, .22), rgba(255, 94, 168, .22));
+  color: #f3a6ff;
+  border-color: rgba(232, 121, 249, .5);
+  box-shadow: 0 0 20px -4px rgba(217, 91, 255, .55);
 }
 
 .rate-card {
@@ -742,7 +742,7 @@ dialog.modal[open]:where(:not([data-closing]))::backdrop {
   background: #1c1c1e;
   border: 1px solid rgba(255, 255, 255, .08);
   border-radius: 22px;
-  padding: 14px 16px 16px;
+  padding: 15px 16px 16px;
   display: grid;
   gap: 14px;
   transition: border-color .4s var(--ease), box-shadow .4s var(--ease), background-color .4s var(--ease);
@@ -763,17 +763,17 @@ dialog.modal[open]:where(:not([data-closing]))::backdrop {
   --fill-solid: #0a84ff;
 }
 .rate-card[data-score="4"] {
-  --accent: #2997ff;
-  --accent-text: #70d7ff;
-  --fill-solid: #1e96ff;
+  --accent: #6e7dff;
+  --accent-text: #a5b4ff;
+  --fill-solid: #556bff;
 }
 .rate-card[data-max="true"] {
-  --accent: #ff9f0a;
-  --accent-text: #ffd60a;
-  --fill-solid: #ff9f0a;
-  background-color: #211e18;
-  border-color: rgba(255, 196, 46, .38);
-  box-shadow: 0 12px 34px -18px rgba(255, 159, 10, .55);
+  --accent: #d95bff;
+  --accent-text: #f3a6ff;
+  --fill-solid: #b855f7;
+  background-color: #1f1824;
+  border-color: rgba(226, 118, 255, .44);
+  box-shadow: 0 12px 36px -14px rgba(204, 82, 255, .48), 0 0 24px -8px rgba(255, 94, 168, .32);
 }
 
 .rate-card__top {
@@ -786,14 +786,33 @@ dialog.modal[open]:where(:not([data-closing]))::backdrop {
   grid-column: 2;
   text-align: center;
   display: grid;
-  gap: 2px;
+  gap: 3px;
+}
+.rate-card__title {
+  font-size: 16.5px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #f5f5f7;
+  cursor: pointer;
+}
+.rate-card__state {
+  display: inline-flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 13.5px;
 }
 .rate-card__level {
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--accent-text);
   transition: color .35s var(--ease);
+}
+.rate-card[data-max="true"] .rate-card__level {
+  background: linear-gradient(90deg, #d896ff 0%, #ff7eb6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 @media (prefers-reduced-motion: no-preference) {
   .rate-card__level.is-switching {
@@ -804,12 +823,14 @@ dialog.modal[open]:where(:not([data-closing]))::backdrop {
   0%   { opacity: .35; transform: translateY(3px) scale(.97); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
-.rate-card__sub {
-  font-size: 13px;
-  color: #a1a1a6;
-  cursor: pointer;
+.rate-card__dot { color: #6e6e73; }
+.rate-card__score {
+  color: #c7c7cc;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: color .35s var(--ease);
 }
-.rate-card__sub strong { color: #e5e5ea; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rate-card[data-max="true"] .rate-card__score { color: #ffd4ec; }
 
 .rate-card__reset {
   grid-column: 3;
@@ -845,7 +866,7 @@ dialog.modal[open]:where(:not([data-closing]))::backdrop {
   transition: box-shadow .4s var(--ease);
 }
 .rate-card[data-max="true"] .rate-rail__track {
-  box-shadow: 0 0 22px -4px rgba(255, 179, 10, .65);
+  box-shadow: 0 0 24px -3px rgba(217, 91, 255, .62), 0 0 14px -4px rgba(255, 94, 168, .55);
 }
 .rate-rail__fill {
   position: absolute;
@@ -862,9 +883,25 @@ dialog.modal[open]:where(:not([data-closing]))::backdrop {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(90deg, #ff9f0a, #ffb340 55%, #ffd60a);
+  background: linear-gradient(90deg, #8b5cf6 0%, #c85bff 46%, #ff5ea8 82%, #ff8fab 100%);
   opacity: var(--gold, 0);
   transition: opacity .22s ease-out;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rate-card[data-max="true"] .rate-rail__fill::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: 46%;
+    z-index: 1;
+    background: linear-gradient(105deg, transparent 15%, rgba(255, 255, 255, .36) 50%, transparent 85%);
+    animation: peak-shimmer 2.6s var(--ease) infinite;
+  }
+}
+@keyframes peak-shimmer {
+  0%   { transform: translateX(-140%); }
+  65%, 100% { transform: translateX(260%); }
 }
 .rate-rail__dots {
   position: relative;
@@ -929,7 +966,7 @@ dialog.modal[open]:where(:not([data-closing]))::backdrop {
   transform: scale(1.06);
 }
 .rate-card[data-max="true"] .rate-rail__input::-webkit-slider-thumb {
-  box-shadow: 0 3px 14px rgba(255, 159, 10, .55), 0 0 0 2px rgba(255, 232, 163, .6);
+  box-shadow: 0 3px 16px rgba(217, 91, 255, .6), 0 0 0 2px rgba(255, 198, 232, .65);
 }
 .rate-rail__input::-moz-range-track {
   block-size: 36px;
@@ -950,7 +987,7 @@ dialog.modal[open]:where(:not([data-closing]))::backdrop {
   transform: scale(1.06);
 }
 .rate-card[data-max="true"] .rate-rail__input::-moz-range-thumb {
-  box-shadow: 0 3px 14px rgba(255, 159, 10, .55), 0 0 0 2px rgba(255, 232, 163, .6);
+  box-shadow: 0 3px 16px rgba(217, 91, 255, .6), 0 0 0 2px rgba(255, 198, 232, .65);
 }
 
 /* ---------- KVKK Onay Kutuları ---------- */
